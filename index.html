@@ -1,0 +1,2000 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>单词闪卡 · 词组选择</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    background: linear-gradient(145deg, #e8ecf6 0%, #d9e0ee 100%);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 2.5rem 1.5rem 1.5rem;
+  }
+
+  .app {
+    max-width: 1000px;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10rem;
+  }
+
+  h1 {
+    font-size: 2rem;
+    font-weight: 600;
+    color: #1e2b4f;
+    text-align: center;
+  }
+
+  .card-perspective {
+    width: 100%;
+    max-width: 620px;
+    aspect-ratio: 4 / 3;
+    perspective: 1500px;
+    cursor: pointer;
+    user-select: none;
+    position: relative;
+    overflow: visible;
+    border-radius: 2rem;
+    touch-action: pan-y;
+  }
+
+  .card-wrapper {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transform: translateY(-4px);
+  }
+
+  .card {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform .6s cubic-bezier(.23,1,.32,1);
+    border-radius: 2rem;
+    box-shadow:
+      0 55px 90px -20px rgba(0, 10, 40, .5),
+      0 35px 55px -18px rgba(0, 0, 0, .32),
+      0 18px 30px -12px rgba(0, 0, 0, .22),
+      0 8px 14px -6px rgba(0, 0, 0, .16),
+      0 0 0 1px rgba(255, 255, 255, .7) inset;
+    transform-origin: center center;
+  }
+
+  .card.flipped { transform: rotateY(180deg); }
+
+  .card-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    border-radius: 2rem;
+    padding: 2.4rem 2rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transform-origin: center center;
+  }
+
+  .card-front {
+    background: linear-gradient(145deg, #1e3a8a 0%, #1e40af 55%, #2563eb 100%);
+    color: #ffffff;
+    border: 1px solid #3b5fd0;
+    box-shadow:
+      inset 0 4px 14px rgba(255, 255, 255, .35),
+      inset 0 -4px 10px rgba(0, 0, 0, .15),
+      inset 0 0 0 1px rgba(255, 255, 255, .25);
+  }
+
+  .card-back {
+    background: linear-gradient(145deg, #eaf1ff 0%, #dde7ff 60%, #d4e0ff 100%);
+    color: #1e2b4f;
+    border: 1px solid #cad5ff;
+    box-shadow:
+      inset 0 4px 14px rgba(255, 255, 255, .85),
+      inset 0 -4px 10px rgba(0, 0, 0, .06),
+      inset 0 0 0 1px rgba(255, 255, 255, .6);
+    transform: rotateY(180deg);
+  }
+
+  .word {
+    font-size: 4.4rem;
+    font-weight: 700;
+    line-height: 1.3;
+    text-align: center;
+    word-break: break-word;
+    color: #ffffff;
+    margin-bottom: .5rem;
+    text-shadow: 0 3px 10px rgba(0, 20, 60, .3);
+  }
+
+  .sub-text {
+    font-size: 1.25rem;
+    color: rgba(255,255,255,.92);
+    margin-top: .25rem;
+  }
+
+  .definition {
+    font-size: 2.5rem;
+    font-weight: 600;
+    text-align: center;
+    color: #162b4b;
+    line-height: 1.4;
+    margin-bottom: 1rem;
+    text-shadow: 0 2px 6px rgba(0, 20, 60, .08);
+  }
+
+  .part-of-speech {
+    font-size: 1.45rem;
+    color: #6183b9;
+    font-style: italic;
+  }
+
+  .favorite-btn {
+    position: absolute;
+    top: 1.6rem;
+    right: 1.6rem;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: rgba(255,255,255,.95);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255,255,255,.8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow:
+      0 10px 22px rgba(0,0,0,.18),
+      0 3px 8px rgba(0,0,0,.1),
+      0 0 0 1px rgba(255,255,255,.5) inset;
+    transition: all .2s ease;
+    color: #1e2b4f;
+    line-height: 1;
+    padding: 0;
+    transform-style: preserve-3d;
+    backface-visibility: visible;
+    z-index: 10;
+    transform-origin: center center;
+  }
+  .favorite-btn svg {
+    width: 26px;
+    height: 26px;
+    stroke: #1e2b4f;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: all .2s ease;
+  }
+  .favorite-btn:hover {
+    transform: scale(1.08);
+    background: #fff;
+    box-shadow: 0 14px 26px rgba(0,0,0,.22);
+  }
+  .favorite-btn.favorited { color: #f43f5e; }
+  .favorite-btn.favorited svg { stroke: #f43f5e; fill: #f43f5e; }
+
+  .card.flipped .favorite-btn { transform: rotateY(180deg); }
+  .card.flipped .favorite-btn:hover { transform: rotateY(180deg) scale(1.08); }
+
+  @keyframes cardZoomOutLeft {
+    0%   { transform: translateX(0) translateY(-4px) scale(1) rotateZ(0deg);       opacity: 1; }
+    100% { transform: translateX(-120%) translateY(-4px) scale(.6) rotateZ(-4deg); opacity: 0; }
+  }
+
+  @keyframes cardZoomInRight {
+    0%   { transform: translateX(120%) translateY(-4px) scale(.6) rotateZ(4deg);  opacity: 0; }
+    65%  { transform: translateX(-4%) translateY(-4px) scale(1.04) rotateZ(-1deg); opacity: 1; }
+    100% { transform: translateX(0) translateY(-4px) scale(1) rotateZ(0deg);      opacity: 1; }
+  }
+
+  @keyframes cardZoomOutRight {
+    0%   { transform: translateX(0) translateY(-4px) scale(1) rotateZ(0deg);      opacity: 1; }
+    100% { transform: translateX(120%) translateY(-4px) scale(.6) rotateZ(4deg);  opacity: 0; }
+  }
+
+  @keyframes cardZoomInLeft {
+    0%   { transform: translateX(-120%) translateY(-4px) scale(.6) rotateZ(-4deg); opacity: 0; }
+    65%  { transform: translateX(4%) translateY(-4px) scale(1.04) rotateZ(1deg);   opacity: 1; }
+    100% { transform: translateX(0) translateY(-4px) scale(1) rotateZ(0deg);       opacity: 1; }
+  }
+
+  .card-wrapper.anim-out-left  { animation: cardZoomOutLeft .42s cubic-bezier(.4,0,.7,1) forwards; }
+  .card-wrapper.anim-in-right  { animation: cardZoomInRight .55s cubic-bezier(.2,.8,.3,1) forwards; }
+  .card-wrapper.anim-out-right { animation: cardZoomOutRight .42s cubic-bezier(.4,0,.7,1) forwards; }
+  .card-wrapper.anim-in-left   { animation: cardZoomInLeft .55s cubic-bezier(.2,.8,.3,1) forwards; }
+
+  .controls-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.1rem;
+    width: 100%;
+    max-width: 560px;
+    margin-top: 2rem;
+  }
+
+  .action-buttons {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.2rem;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .btn {
+    background: #fff;
+    border: 1px solid rgba(255,255,255,.85);
+    border-radius: 3rem;
+    padding: 1.05rem 1.8rem;
+    font-size: 1.1rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .6rem;
+    cursor: pointer;
+    transition: all .2s ease;
+    color: #1e2b4f;
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 265px;
+    box-shadow:
+      0 28px 45px -12px rgba(0, 10, 40, .35),
+      0 16px 26px -10px rgba(0, 0, 0, .22),
+      0 8px 14px -6px rgba(0, 0, 0, .15),
+      0 0 0 1px rgba(255, 255, 255, .7) inset;
+    transform: translateY(-2px);
+    position: relative;
+    user-select: none;
+    white-space: nowrap;
+  }
+  .btn:hover {
+    transform: translateY(-6px);
+    box-shadow:
+      0 34px 55px -12px rgba(0, 10, 40, .42),
+      0 20px 32px -10px rgba(0, 0, 0, .26),
+      0 10px 16px -6px rgba(0, 0, 0, .18);
+  }
+  .btn:active {
+    transform: translateY(1px);
+    box-shadow: 0 8px 14px rgba(0,0,0,.12);
+  }
+  .btn-outline {
+    background: rgba(255,255,255,.9);
+    backdrop-filter: blur(6px);
+    border-color: #b7c6e8;
+  }
+  .btn-outline svg {
+    width: 22px;
+    height: 22px;
+    stroke: #1e2b4f;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+  }
+
+  .btn-sound.active {
+    background: #1e3a8a;
+    color: #fff;
+    border-color: #2d4a9e;
+    box-shadow:
+      0 28px 45px -12px rgba(30, 58, 138, .55),
+      0 16px 26px -10px rgba(20, 40, 100, .35),
+      0 8px 14px -6px rgba(20, 40, 100, .25),
+      0 0 0 1px rgba(255, 255, 255, .2) inset;
+  }
+  .btn-sound.active svg { stroke: #fff; }
+
+  .slide-toggle {
+    position: relative;
+    width: 100%;
+    height: 58px;
+    border-radius: 3rem;
+    background: #1e3a8a;
+    border: 1px solid #2d4a9e;
+    box-shadow:
+      0 28px 45px -12px rgba(30, 58, 138, .55),
+      0 16px 26px -10px rgba(20, 40, 100, .35),
+      0 8px 14px -6px rgba(20, 40, 100, .25),
+      0 0 0 1px rgba(255, 255, 255, .2) inset;
+    cursor: pointer;
+    user-select: none;
+    overflow: hidden;
+    transition: box-shadow .2s ease;
+    flex-shrink: 0;
+  }
+  .slide-toggle:hover {
+    box-shadow:
+      0 34px 55px -12px rgba(30, 58, 138, .65),
+      0 20px 32px -10px rgba(20, 40, 100, .45),
+      0 10px 16px -6px rgba(20, 40, 100, .3);
+  }
+  .slide-toggle-track {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255,255,255,.85);
+    font-size: .98rem;
+    font-weight: 600;
+    letter-spacing: .5px;
+    pointer-events: none;
+    padding-left: 54px;
+    padding-right: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .slide-toggle-handle {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow:
+      0 6px 14px rgba(0, 10, 40, .3),
+      0 2px 6px rgba(0, 0, 0, .15);
+    transition: transform .22s cubic-bezier(.2,.8,.3,1);
+    pointer-events: none;
+    z-index: 2;
+  }
+  .slide-toggle-handle svg {
+    width: 24px;
+    height: 24px;
+    stroke: #1e2b4f;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .slide-toggle.dragging .slide-toggle-handle { transition: none; }
+  .slide-toggle.completed {
+    background: #10b981;
+    border-color: #059669;
+  }
+  .slide-toggle.completed .slide-toggle-handle { background: #fff; }
+  .slide-toggle.completed .slide-toggle-handle svg { stroke: #059669; }
+  .slide-toggle.completed .slide-toggle-track { color: rgba(255,255,255,.95); }
+
+  .hint-text {
+    font-size: 0.8rem;
+    color: #5f7396;
+    text-align: center;
+    letter-spacing: 2px;
+    margin-top: 1rem;
+    padding: 0.25rem 3.5rem;
+    background: rgba(255, 255, 255, 0.55);
+    backdrop-filter: blur(4px);
+    border-radius: 40px;
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    box-shadow: 0 3px 10px rgba(0, 20, 50, 0.06);
+    user-select: none;
+    display: inline-block;
+    width: auto;
+    min-width: 320px;
+    line-height: 1.6;
+  }
+
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(10,20,40,.5);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .3s ease, visibility .3s;
+  }
+  .modal-overlay.active { opacity: 1; visibility: visible; }
+
+  .modal {
+    background: #fff;
+    max-width: 550px;
+    width: 90%;
+    max-height: 80vh;
+    border-radius: 2rem;
+    box-shadow: 0 30px 50px -12px rgba(0,0,0,.4);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transform: scale(.95);
+    transition: transform .2s ease;
+  }
+  .modal-overlay.active .modal { transform: scale(1); }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.5rem 1.8rem .8rem;
+    border-bottom: 1px solid #eef2f9;
+  }
+  .modal-header h2 {
+    font-size: 1.6rem;
+    font-weight: 600;
+    color: #0b1f3b;
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+  }
+  .modal-header h2 svg {
+    width: 24px;
+    height: 24px;
+    stroke: #0b1f3b;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+  }
+  .modal-close {
+    background: none;
+    border: none;
+    font-size: 2rem;
+    cursor: pointer;
+    color: #8a9bc0;
+    padding: 0 .5rem;
+    line-height: 1;
+    transition: color .2s;
+  }
+  .modal-close:hover { color: #f43f5e; }
+
+  .modal-body {
+    padding: 1rem 1.8rem 1.8rem;
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  .favorite-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: .8rem;
+    margin-top: .5rem;
+  }
+
+  .favorite-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #f6f9ff;
+    padding: .9rem 1.2rem;
+    border-radius: 1.2rem;
+    border: 1px solid #dbe4f5;
+    transition: background .2s;
+  }
+  .favorite-item:hover { background: #edf2fe; }
+
+  .favorite-word {
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: #1a2c4e;
+  }
+  .favorite-def {
+    font-size: .9rem;
+    color: #5775a5;
+    margin-left: .5rem;
+    font-weight: 400;
+  }
+
+  .remove-favorite {
+    background: transparent;
+    border: none;
+    font-size: 1.3rem;
+    cursor: pointer;
+    color: #b0bdd4;
+    transition: color .2s;
+    padding: .2rem .5rem;
+    border-radius: 50%;
+    line-height: 1;
+  }
+  .remove-favorite:hover {
+    color: #f43f5e;
+    background: rgba(244,63,94,.1);
+  }
+
+  .empty-message {
+    text-align: center;
+    padding: 2.5rem 1rem;
+    color: #7a8aa8;
+    font-size: 1.1rem;
+    font-style: italic;
+  }
+
+  .modal-footer {
+    padding: 0 1.8rem 1.8rem;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .copy-btn {
+    background: #1e3a8a;
+    color: #fff;
+    border: none;
+    border-radius: 2.5rem;
+    padding: .8rem 1.8rem;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    box-shadow: 0 10px 20px -6px rgba(30, 58, 138, .5);
+    transition: all .2s ease;
+  }
+  .copy-btn:hover {
+    background: #1e3f9e;
+    transform: translateY(-2px);
+    box-shadow: 0 14px 24px -6px rgba(30, 58, 138, .6);
+  }
+  .copy-btn:active { transform: translateY(1px); }
+  .copy-btn:disabled {
+    background: #b0bdd4;
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
+  }
+
+  .group-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(10,20,40,.45);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1100;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .3s ease, visibility .3s;
+    padding: 2rem;
+  }
+  .group-modal-overlay.active { opacity: 1; visibility: visible; }
+
+  .group-modal {
+    background: #ffffff;
+    width: 92vw;
+    max-width: 1200px;
+    height: 86vh;
+    max-height: 86vh;
+    border-radius: 2.5rem;
+    box-shadow:
+      0 40px 80px -20px rgba(0, 10, 40, .55),
+      0 20px 40px -15px rgba(0, 0, 0, .35),
+      0 0 0 1px rgba(255, 255, 255, .6) inset;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transform: scale(.94) translateY(12px);
+    transition: transform .28s cubic-bezier(.2,.8,.3,1), opacity .28s ease;
+    opacity: 0;
+  }
+  .group-modal-overlay.active .group-modal {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+
+  .group-modal .modal-header {
+    padding: 1.6rem 2.4rem 1rem;
+    border-bottom: 1px solid #eef2f9;
+  }
+  .group-modal .modal-header h2 {
+    font-size: 1.8rem;
+    font-weight: 600;
+    color: #0b1f3b;
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+  }
+  .group-modal .modal-header h2 svg {
+    width: 26px;
+    height: 26px;
+    stroke: #0b1f3b;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .group-modal .modal-close { font-size: 2.2rem; color: #8a9bc0; }
+
+  .group-modal-body {
+    padding: 1.4rem 2.4rem 2.4rem;
+    overflow-y: auto;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 1.4rem;
+  }
+
+  .study-section {
+    background: linear-gradient(145deg, #f2f6ff 0%, #e8efff 100%);
+    border: 2px solid #d4e0ff;
+    border-radius: 1.6rem;
+    padding: 0.75rem;
+    box-shadow: 0 8px 20px -12px rgba(20, 40, 100, .18);
+  }
+
+  .study-jump-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .55rem;
+    width: 100%;
+    padding: 0.6rem 1.2rem;
+    border-radius: 1.1rem;
+    border: none;
+    background: linear-gradient(145deg, #1e3a8a 0%, #2563eb 100%);
+    color: #ffffff;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: .4px;
+    cursor: pointer;
+    box-shadow:
+      0 10px 20px -10px rgba(30, 58, 138, .55),
+      0 3px 8px rgba(0, 0, 0, .1);
+    transition: all .2s ease;
+    user-select: none;
+    line-height: 1.2;
+  }
+  .study-jump-btn svg {
+    width: 18px;
+    height: 18px;
+    stroke: #ffffff;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+  }
+  .study-jump-btn:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      0 16px 28px -10px rgba(30, 58, 138, .65),
+      0 5px 12px rgba(0, 0, 0, .14);
+  }
+  .study-jump-btn:active {
+    transform: translateY(1px);
+    box-shadow: 0 6px 14px -6px rgba(30, 58, 138, .5);
+  }
+
+  .group-section {
+    background: #fafcff;
+    border: 2px solid #eef2f9;
+    border-radius: 1.8rem;
+    padding: 1.2rem;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .group-section-label {
+    font-size: .85rem;
+    font-weight: 600;
+    color: #7a8aa8;
+    letter-spacing: 1px;
+    margin-bottom: .7rem;
+    padding-left: .2rem;
+  }
+
+  .group-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: .9rem;
+    list-style: none;
+    overflow-y: auto;
+    padding-right: .2rem;
+    align-content: start;
+  }
+
+  .group-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #f6f9ff;
+    padding: .85rem 1.4rem;
+    border-radius: 1.2rem;
+    border: 2px solid #dbe4f5;
+    cursor: pointer;
+    transition: all .2s ease;
+    position: relative;
+    user-select: none;
+    min-height: 56px;
+  }
+  .group-item:hover {
+    background: #e8efff;
+    border-color: #b7c6e8;
+    transform: translateY(-3px);
+    box-shadow: 0 12px 22px -8px rgba(0, 20, 60, .18);
+  }
+  .group-item.current {
+    background: #1e3a8a;
+    border-color: #1e3a8a;
+    box-shadow: 0 12px 24px -8px rgba(30, 58, 138, .5);
+  }
+  .group-item.current .group-name { color: #fff; }
+  .group-item.current .group-count { color: rgba(255,255,255,.9); background: rgba(255,255,255,.18); }
+  .group-item.current .group-check { color: #fff; }
+
+  .group-left {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    min-width: 0;
+  }
+  .group-name {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #1a2c4e;
+    white-space: nowrap;
+  }
+  .group-count {
+    font-size: .8rem;
+    font-weight: 600;
+    color: #7a8aa8;
+    background: rgba(255,255,255,.85);
+    padding: .15rem .65rem;
+    border-radius: 40px;
+    white-space: nowrap;
+  }
+  .group-check {
+    font-size: .95rem;
+    color: #1e3a8a;
+    font-weight: 700;
+    margin-left: .6rem;
+  }
+
+  .mode-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(10,20,40,.55);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1200;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .25s ease, visibility .25s;
+    padding: 1.5rem;
+  }
+  .mode-modal-overlay.active { opacity: 1; visibility: visible; }
+
+  .mode-modal {
+    background: #fff;
+    max-width: 420px;
+    width: 100%;
+    border-radius: 2rem;
+    box-shadow:
+      0 40px 80px -20px rgba(0, 10, 40, .55),
+      0 20px 40px -15px rgba(0, 0, 0, .35);
+    padding: 1.8rem 1.6rem 1.6rem;
+    transform: scale(.94) translateY(12px);
+    transition: transform .25s cubic-bezier(.2,.8,.3,1), opacity .25s ease;
+    opacity: 0;
+  }
+  .mode-modal-overlay.active .mode-modal {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+
+  .mode-modal h3 {
+    font-size: 1.4rem;
+    font-weight: 600;
+    color: #0b1f3b;
+    text-align: center;
+    margin-bottom: .4rem;
+  }
+  .mode-modal .mode-sub {
+    text-align: center;
+    font-size: .95rem;
+    color: #7a8aa8;
+    margin-bottom: 1.4rem;
+  }
+
+  .mode-options {
+    display: flex;
+    flex-direction: column;
+    gap: .8rem;
+  }
+
+  .mode-option {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    background: #f6f9ff;
+    border: 2px solid #dbe4f5;
+    border-radius: 1.4rem;
+    padding: 1rem 1.2rem;
+    cursor: pointer;
+    transition: all .2s ease;
+    text-align: left;
+  }
+  .mode-option:hover {
+    background: #e8efff;
+    border-color: #b7c6e8;
+    transform: translateY(-3px);
+    box-shadow: 0 12px 22px -8px rgba(0, 20, 60, .18);
+  }
+  .mode-option-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 4px 10px rgba(0, 20, 50, .08);
+  }
+  .mode-option-icon svg {
+    width: 22px;
+    height: 22px;
+    stroke: #1e2b4f;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .mode-option-text {
+    display: flex;
+    flex-direction: column;
+    gap: .15rem;
+  }
+  .mode-option-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #1a2c4e;
+  }
+  .mode-option-desc {
+    font-size: .82rem;
+    color: #7a8aa8;
+  }
+
+  .mode-cancel {
+    margin-top: 1.2rem;
+    width: 100%;
+    padding: .85rem;
+    background: transparent;
+    border: 1.5px solid #dbe4f5;
+    border-radius: 2rem;
+    font-size: .95rem;
+    font-weight: 600;
+    color: #8a9bc0;
+    cursor: pointer;
+    transition: all .2s ease;
+  }
+  .mode-cancel:hover {
+    background: #f6f9ff;
+    color: #5f7396;
+    border-color: #b7c6e8;
+  }
+
+  .group-modal-body::-webkit-scrollbar { width: 6px; }
+  .group-modal-body::-webkit-scrollbar-track { background: #eef2f9; border-radius: 10px; }
+  .group-modal-body::-webkit-scrollbar-thumb { background: #b7c6e8; border-radius: 10px; }
+
+  .group-grid::-webkit-scrollbar { width: 6px; }
+  .group-grid::-webkit-scrollbar-track { background: #eef2f9; border-radius: 10px; }
+  .group-grid::-webkit-scrollbar-thumb { background: #b7c6e8; border-radius: 10px; }
+
+  .modal-body::-webkit-scrollbar { width: 6px; }
+  .modal-body::-webkit-scrollbar-track { background: #eef2f9; border-radius: 10px; }
+  .modal-body::-webkit-scrollbar-thumb { background: #b7c6e8; border-radius: 10px; }
+
+  @media (max-width: 900px) {
+    .group-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  }
+
+  @media (max-width: 560px) {
+    .card-perspective { max-width: 420px; }
+    .word { font-size: 2.9rem; }
+    .definition { font-size: 1.8rem; }
+    .sub-text { font-size: 1.05rem; }
+    .part-of-speech { font-size: 1.2rem; }
+    .btn { padding: .85rem 1rem; font-size: .92rem; gap: .4rem; }
+    .btn svg { width: 18px; height: 18px; }
+    .controls-area { gap: .8rem; max-width: 420px; }
+    .slide-toggle { height: 52px; }
+    .slide-toggle-handle { width: 44px; height: 44px; }
+    .slide-toggle-track { font-size: .85rem; padding-left: 46px; }
+    .favorite-btn { width: 44px; height: 44px; }
+    .favorite-btn svg { width: 22px; height: 22px; }
+    .card-face { padding: 1.4rem; }
+    body { padding-top: 1.5rem; }
+    .app { gap: 6rem; }
+    .copy-btn { padding: .7rem 1.4rem; font-size: .95rem; }
+    .hint-text { font-size: 0.7rem; letter-spacing: 1px; padding: 0.2rem 1.8rem; min-width: 220px; }
+    .group-modal-overlay { padding: 0.8rem; }
+    .group-modal { width: 96vw; height: 88vh; border-radius: 1.8rem; }
+    .group-modal .modal-header { padding: 1.2rem 1.4rem .8rem; }
+    .group-modal .modal-header h2 { font-size: 1.4rem; }
+    .group-modal .modal-header h2 svg { width: 22px; height: 22px; }
+    .group-modal-body { padding: 1rem 1.2rem 1.6rem; gap: 1rem; }
+    .group-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: .7rem; }
+    .group-item { padding: .65rem 1rem; min-height: 48px; }
+    .group-name { font-size: .95rem; }
+    .group-count { font-size: .72rem; }
+    .study-section { padding: 0.55rem; border-radius: 1.2rem; }
+    .study-jump-btn { font-size: .92rem; padding: 0.5rem 1rem; border-radius: 0.9rem; }
+    .study-jump-btn svg { width: 16px; height: 16px; }
+    .group-section { padding: .9rem; border-radius: 1.4rem; }
+    .group-section-label { font-size: .75rem; }
+  }
+
+  @media (min-width: 900px) {
+    body { padding: 3rem 2rem 2rem; }
+    .app { max-width: 1100px; gap: 9rem; }
+    h1 { font-size: 2.4rem; }
+    .card-perspective { max-width: 680px; }
+    .word { font-size: 5rem; }
+    .definition { font-size: 2.8rem; }
+    .sub-text { font-size: 1.4rem; }
+    .part-of-speech { font-size: 1.6rem; }
+    .favorite-btn { width: 60px; height: 60px; top: 1.8rem; right: 1.8rem; }
+    .favorite-btn svg { width: 28px; height: 28px; }
+    .controls-area { max-width: 620px; gap: 1.3rem; margin-top: 2.4rem; }
+    .action-buttons { gap: 1.5rem; }
+    .btn { padding: 1.15rem 2rem; font-size: 1.18rem; max-width: 296px; }
+    .slide-toggle { height: 64px; }
+    .slide-toggle-track { font-size: 1.05rem; padding-left: 60px; }
+    .slide-toggle-handle { width: 56px; height: 56px; }
+    .slide-toggle-handle svg { width: 26px; height: 26px; }
+    .hint-text { font-size: 0.88rem; padding: 0.3rem 4rem; min-width: 380px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <h1>单词闪卡</h1>
+
+  <div class="card-perspective" id="cardPerspective">
+    <div class="card-wrapper" id="cardWrapper">
+      <div class="card" id="card">
+        <div class="card-face card-front">
+          <div class="word" id="frontWord">a/an</div>
+          <div class="sub-text" id="frontPhonetic">/ə, eɪ(ən)/</div>
+        </div>
+        <div class="card-face card-back">
+          <div class="definition" id="backDefinition">一（个、件……）</div>
+          <div class="part-of-speech" id="backPos">art.</div>
+        </div>
+        <button class="favorite-btn" id="favoriteBtn" aria-label="收藏">
+          <svg viewBox="0 0 24 24">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls-area">
+    <div class="action-buttons">
+      <button class="btn btn-outline btn-sound" id="soundToggleBtn">
+        <svg id="soundIcon" viewBox="0 0 24 24">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+          <line x1="23" y1="9" x2="17" y2="15"/>
+          <line x1="17" y1="9" x2="23" y2="15"/>
+        </svg>
+        <span id="soundText">静音</span>
+      </button>
+
+      <button class="btn btn-outline" id="viewFavoritesBtn">
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="16"/>
+          <line x1="8" y1="12" x2="16" y2="12"/>
+        </svg>
+        重点学习单词
+      </button>
+    </div>
+
+    <div class="slide-toggle" id="slideToggle" role="slider" aria-label="滑动选择词组" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div class="slide-toggle-track">滑动选择词组 →</div>
+      <div class="slide-toggle-handle" id="slideHandle">
+        <svg viewBox="0 0 24 24">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="hint-text">单击更换卡片 · 双击翻转卡片 · 右滑选择词组</div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>
+        <svg viewBox="0 0 24 24">
+          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+        </svg>
+        生词本
+      </h2>
+      <button class="modal-close" id="closeModalBtn">&times;</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer">
+      <button class="copy-btn" id="copyBtn">
+        <svg viewBox="0 0 24 24" style="width:18px;height:18px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;">
+          <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+        </svg>
+        复制所有生词
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="group-modal-overlay" id="groupModalOverlay">
+  <div class="group-modal">
+    <div class="modal-header">
+      <h2>
+        <svg viewBox="0 0 24 24">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+        </svg>
+        选择词组
+      </h2>
+      <button class="modal-close" id="closeGroupModalBtn">&times;</button>
+    </div>
+    <div class="group-modal-body" id="groupModalBody"></div>
+  </div>
+</div>
+
+<div class="mode-modal-overlay" id="modeModalOverlay">
+  <div class="mode-modal">
+    <h3>选择播放模式</h3>
+    <div class="mode-sub" id="modeModalSub">第 1 组</div>
+    <div class="mode-options">
+      <button class="mode-option" id="modeSequential">
+        <span class="mode-option-icon">
+          <svg viewBox="0 0 24 24">
+            <line x1="5" y1="12" x2="19" y2="12"/>
+            <polyline points="12 5 19 12 12 19"/>
+          </svg>
+        </span>
+        <span class="mode-option-text">
+          <span class="mode-option-title">顺序播放</span>
+          <span class="mode-option-desc">按词组顺序，逐个往下翻</span>
+        </span>
+      </button>
+      <button class="mode-option" id="modeShuffle">
+        <span class="mode-option-icon">
+          <svg viewBox="0 0 24 24">
+            <polyline points="16 3 21 3 21 8"/>
+            <line x1="4" y1="20" x2="21" y2="3"/>
+            <polyline points="21 16 21 21 16 21"/>
+            <line x1="15" y1="15" x2="21" y2="21"/>
+            <line x1="4" y1="4" x2="9" y2="9"/>
+          </svg>
+        </span>
+        <span class="mode-option-text">
+          <span class="mode-option-title">乱序播放</span>
+          <span class="mode-option-desc">每次随机打乱，不重复出现</span>
+        </span>
+      </button>
+    </div>
+    <button class="mode-cancel" id="modeCancel">取消</button>
+  </div>
+</div>
+
+<script>
+  const STUDY_URL = 'https://xy9200xy.github.io/xyck/';
+
+  const WORD_GROUPS = [
+    {
+      name: '第 1 组',
+      words: [
+        { word: 'a/an', phonetic: '/ə, eɪ(ən)/', definition: '一（个、件……）', pos: 'art.' },
+        { word: 'ability', phonetic: '/əˈbɪlɪtɪ/', definition: '能力；才能', pos: 'n.' },
+        { word: 'able', phonetic: '/ˈeɪb(ə)l/', definition: '能够；有才智的；有才能的', pos: 'adj.' },
+        { word: 'about', phonetic: '/əˈbaʊt/', definition: '大约；关于', pos: 'adv. prep.' },
+        { word: 'above', phonetic: '/əˈbʌv/', definition: '在(或向)……上面；在上面', pos: 'prep. adv.' },
+        { word: 'abroad', phonetic: '/əˈbrɔːd/', definition: '在国外；到国外', pos: 'adv.' },
+        { word: 'absent', phonetic: '/ˈæbsənt/', definition: '缺席；不在', pos: 'adj.' },
+        { word: 'accept', phonetic: '/əkˈsept/', definition: '接受', pos: 'v.' },
+        { word: 'accident', phonetic: '/ˈæksɪdənt/', definition: '（交通）事故；意外遭遇', pos: 'n.' },
+        { word: 'according (to)', phonetic: '/əˈkɔːdɪŋ tuː/', definition: '依据；按照', pos: '' },
+        { word: 'account', phonetic: '/əˈkaʊnt/', definition: '账户；账号；报告；认为是；视为', pos: 'n. v.' },
+        { word: 'ache', phonetic: '/eɪk/', definition: '疼痛', pos: 'v.&n.' },
+        { word: 'achieve', phonetic: '/əˈtʃiːv/', definition: '达到；完成；成功', pos: 'v.' },
+        { word: 'across', phonetic: '/əˈkrɒs/', definition: '从一边到另一边；横过；在……对面', pos: 'adv. prep.' },
+        { word: 'act', phonetic: '/ækt/', definition: '行为；行动；法案；法令；扮演；行动', pos: 'n. v.' },
+        { word: 'action', phonetic: '/ˈækʃ(ə)n/', definition: '行动；行为；（故事、戏剧等中的）情节；作用', pos: 'n.' },
+        { word: 'active', phonetic: '/ˈæktɪv/', definition: '积极的；活跃的', pos: 'adj.' },
+        { word: 'activity', phonetic: '/ækˈtɪvɪtɪ/', definition: '活动', pos: 'n.' },
+        { word: 'actor', phonetic: '/ˈæktə/', definition: '演员', pos: 'n.' },
+        { word: 'actress', phonetic: '/ˈæktrɪs/', definition: '女演员', pos: 'n.' },
+        { word: 'actually', phonetic: '/ˈæktʃʊəlɪ/', definition: '真实地；事实上', pos: 'adv.' },
+        { word: 'ad (=advertisement)', phonetic: '/æd/', definition: '广告', pos: 'n.' },
+        { word: 'add', phonetic: '/æd/', definition: '添加；增加；加；补充说；继续说；添加（特色）', pos: 'v.' },
+        { word: 'address', phonetic: '/əˈdres/', definition: '住址；地址；通讯处', pos: 'n.' },
+        { word: 'admire', phonetic: '/ədˈmaɪə(r)/', definition: '欣赏；仰慕', pos: 'v.' },
+        { word: 'adult', phonetic: '/ˈædʌlt/', definition: '成年的；成年人', pos: 'adj. n.' },
+        { word: 'advantage', phonetic: '/ədˈvɑːntɪdʒ/', definition: '优点；有利条件；优势', pos: 'n.' },
+        { word: 'advice', phonetic: '/ədˈvaɪs/', definition: '劝告；建议', pos: 'n.' },
+        { word: 'advise', phonetic: '/ədˈvaɪz/', definition: '劝告；建议', pos: 'v.' },
+        { word: 'afford', phonetic: '/əˈfɔːd/', definition: '承担得起（后果）；买得起；（有时间）做；能做', pos: 'v.' },
+        { word: 'afraid', phonetic: '/əˈfreɪd/', definition: '害怕；畏惧', pos: 'adj.' },
+        { word: 'after', phonetic: '/ˈɑːftə(r)/', definition: '在……以后', pos: 'prep. & conj.' },
+        { word: 'afternoon', phonetic: '/ɑːftəˈnuːn/', definition: '下午', pos: 'n.' },
+        { word: 'again', phonetic: '/əˈɡeɪn/', definition: '再一次；又一次', pos: 'adv.' },
+        { word: 'against', phonetic: '/əˈɡeɪnst/', definition: '倚；碰；撞；反对；对抗', pos: 'prep.' },
+        { word: 'age', phonetic: '/eɪdʒ/', definition: '年龄；时代；时期', pos: 'n.' },
+        { word: 'ago', phonetic: '/əˈɡəʊ/', definition: '以前', pos: 'adv.' },
+        { word: 'agree', phonetic: '/əˈɡriː/', definition: '同意；赞成；应允', pos: 'v.' },
+        { word: 'ahead', phonetic: '/əˈhed/', definition: '向前面；在前面', pos: 'adv.' },
+        { word: 'AI (=artificial intelligence)', phonetic: '', definition: '人工智能', pos: 'n.' },
+        { word: 'aid', phonetic: '/eɪd/', definition: '援助；帮助；助手', pos: 'n.' },
+        { word: 'aim', phonetic: '/eɪm/', definition: '目的；目标；瞄准；力求达到；力争做到', pos: 'n. v.' },
+        { word: 'air', phonetic: '/eə(r)/', definition: '空气', pos: 'n.' },
+        { word: 'airport', phonetic: '/ˈeəpɔːt/', definition: '机场', pos: 'n.' },
+        { word: 'alarm', phonetic: '/əˈlɑːm/', definition: '闹钟；警报；警报器', pos: 'n.' },
+        { word: 'alive', phonetic: '/əˈlaɪv/', definition: '活着的；有生气的', pos: 'adj.' },
+        { word: 'all', phonetic: '/ɔːl/', definition: '全部的；所有的', pos: 'adj.' },
+        { word: 'allow', phonetic: '/əˈlaʊ/', definition: '允许；准许', pos: 'v.' },
+        { word: 'almost', phonetic: '/ˈɔːlməʊst/', definition: '几乎；差不多', pos: 'adv.' },
+        { word: 'alone', phonetic: '/əˈləʊn/', definition: '单独；独自', pos: 'adj. & adv.' }
+      ]
+    },
+    {
+      name: '第 2 组',
+      words: [
+        { word: 'along', phonetic: '/əˈlɒŋ/', definition: '沿着', pos: 'prep.' },
+        { word: 'aloud', phonetic: '/əˈlaʊd/', definition: '大声地；出声地', pos: 'adv.' },
+        { word: 'already', phonetic: '/ɔːlˈredɪ/', definition: '已经；早已', pos: 'adv.' },
+        { word: 'also', phonetic: '/ˈɔːlsəʊ/', definition: '也；而且', pos: 'adv.' },
+        { word: 'although', phonetic: '/ɔːlˈðəʊ/', definition: '虽然；尽管；即使', pos: 'conj.' },
+        { word: 'always', phonetic: '/ˈɔːlweɪz/', definition: '总是', pos: 'adv.' },
+        { word: 'a.m./am/A.M./AM', phonetic: '/ˌeɪˈem/', definition: '上午', pos: '' },
+        { word: 'amazing', phonetic: '/əˈmeɪzɪŋ/', definition: '令人大为惊奇的；令人惊喜(或惊叹)的', pos: 'adj.' },
+        { word: 'among', phonetic: '/əˈmʌŋ/', definition: '在（其）间；……之一；在……中；周围是', pos: 'prep.' },
+        { word: 'ancient', phonetic: '/ˈeɪnʃənt/', definition: '古代的；古老的', pos: 'adj.' },
+        { word: 'and', phonetic: '/ænd, ənd/', definition: '和；又；而；加；加上', pos: 'conj.' },
+        { word: 'angry', phonetic: '/ˈæŋɡrɪ/', definition: '生气的；发怒的', pos: 'adj.' },
+        { word: 'animal', phonetic: '/ˈænɪm(ə)l/', definition: '动物', pos: 'n.' },
+        { word: 'another', phonetic: '/əˈnʌðə(r)/', definition: '又一；另一', pos: 'adj.&pron.' },
+        { word: 'answer', phonetic: '/ˈɑːnsə(r)/', definition: '答案；回答；答复；回答；答复', pos: 'n. v.' },
+        { word: 'ant', phonetic: '/ænt/', definition: '蚂蚁', pos: 'n.' },
+        { word: 'any', phonetic: '/ˈenɪ/', definition: '任何的；任一的；任何；任一', pos: 'adj. pron.' },
+        { word: 'anybody/anyone', phonetic: '/ˈenɪbɒdɪ/', definition: '任何人', pos: 'pron.' },
+        { word: 'anything', phonetic: '/ˈenɪθɪŋ/', definition: '(常用于否定句或疑问句)任何东西/事物', pos: 'pron.' },
+        { word: 'anyway', phonetic: '/ˈenɪweɪ/', definition: '而且；加之', pos: 'adv.' },
+        { word: 'anywhere', phonetic: '/ˈenɪweə(r)/', definition: '在任何地方', pos: 'adv.' },
+        { word: 'apartment', phonetic: '/əˈpɑːtmənt/', definition: '公寓套房', pos: 'n.' },
+        { word: 'app (=application)', phonetic: '/æp/', definition: '应用程序；应用软件', pos: 'n.' },
+        { word: 'appear', phonetic: '/əˈpɪə(r)/', definition: '出现；显得；看来；似乎；出版；广播', pos: 'v.' },
+        { word: 'apple', phonetic: '/ˈæp(ə)l/', definition: '苹果', pos: 'n.' },
+        { word: 'area', phonetic: '/ˈeərɪə/', definition: '地域；地区；地方；场地；领域；方面', pos: 'n.' },
+        { word: 'argue', phonetic: '/ˈɑːɡjuː/', definition: '争吵；争论', pos: 'v.' },
+        { word: 'arm', phonetic: '/ɑːm/', definition: '手臂；上肢；扶手', pos: 'n.' },
+        { word: 'army', phonetic: '/ˈɑːmɪ/', definition: '陆军；陆军部队', pos: 'n.' },
+        { word: 'around', phonetic: '/əˈraʊnd/', definition: '在周围；大约；在……周围', pos: 'adv. prep.' },
+        { word: 'arrive', phonetic: '/əˈraɪv/', definition: '到达', pos: 'v.' },
+        { word: 'art', phonetic: '/ɑːt/', definition: '艺术；美术；技艺', pos: 'n.' },
+        { word: 'article', phonetic: '/ˈɑːtɪk(ə)l/', definition: '文章；论文；物品；冠词', pos: 'n.' },
+        { word: 'artist', phonetic: '/ˈɑːtɪst/', definition: '艺术家', pos: 'n.' },
+        { word: 'as', phonetic: '/æz, əz/', definition: '像……一样；如同；当……时；因为；像；如同', pos: 'adv. conj. prep.' },
+        { word: 'ask', phonetic: '/ɑːsk/', definition: '询问；请求；要求；邀请', pos: 'v.' },
+        { word: 'asleep', phonetic: '/əˈsliːp/', definition: '睡着', pos: 'adj.' },
+        { word: 'astronaut', phonetic: '/ˈæstrənɔːt/', definition: '宇航员；航天员', pos: 'n.' },
+        { word: 'at', phonetic: '/æt/', definition: '(提供电话号码等时使用)按照；根据；在(某处、某时间或时刻)', pos: 'prep.' },
+        { word: 'athlete', phonetic: '/ˈæθliːt/', definition: '运动员；田径运动员', pos: 'n.' },
+        { word: 'attack', phonetic: '/əˈtæk/', definition: '袭击；攻击；侵袭；进攻', pos: 'v.' },
+        { word: 'attend', phonetic: '/əˈtend/', definition: '参加；出席；定期去(某处)', pos: 'v.' },
+        { word: 'attention', phonetic: '/əˈtenʃ(ə)n/', definition: '注意；关注', pos: 'n.' },
+        { word: 'aunt', phonetic: '/ɑːnt/', definition: '伯母；舅母；姑母；姨母', pos: 'n.' },
+        { word: 'autumn', phonetic: '/ˈɔːtəm/', definition: '秋天；秋季', pos: 'n.' },
+        { word: 'avoid', phonetic: '/əˈvɔɪd/', definition: '避免；回避', pos: 'v.' },
+        { word: 'average', phonetic: '/ˈævərɪdʒ/', definition: '平均的；正常的；普通的；平常的；一般的', pos: 'adj.' },
+        { word: 'awake', phonetic: '/əˈweɪk/', definition: '醒着', pos: 'adj.' },
+        { word: 'award', phonetic: '/əˈwɔːd/', definition: '奖；奖品；奖金；奖状；授予；给予；奖励；判给', pos: 'n. v.' },
+        { word: 'aware', phonetic: '/əˈweə(r)/', definition: '有……意识的', pos: 'adj.' }
+      ]
+    }
+  ];
+
+  let currentGroupIndex = 0;
+  let currentWordIndex = 0;
+  let favorites = new Set();
+  let isFlipped = false;
+  let isAnimating = false;
+  let isModalOpen = false;
+
+  let playMode = 'sequential';
+  let shuffleQueue = [];
+
+  let soundEnabled = false;
+  let preferredVoice = null;
+
+  const CLICK_DELAY = 260;
+  let clickTimer = null;
+
+  const SWIPE_THRESHOLD = 60;
+  let touchStartX = 0;
+  let touchStartY = 0;
+  let touchStartTime = 0;
+
+  const cardWrapper = document.getElementById('cardWrapper');
+  const card = document.getElementById('card');
+  const cardPerspective = document.getElementById('cardPerspective');
+  const frontWord = document.getElementById('frontWord');
+  const frontPhonetic = document.getElementById('frontPhonetic');
+  const backDefinition = document.getElementById('backDefinition');
+  const backPos = document.getElementById('backPos');
+  const favoriteBtn = document.getElementById('favoriteBtn');
+  const soundToggleBtn = document.getElementById('soundToggleBtn');
+  const soundIcon = document.getElementById('soundIcon');
+  const soundText = document.getElementById('soundText');
+  const slideToggle = document.getElementById('slideToggle');
+  const slideHandle = document.getElementById('slideHandle');
+  const viewFavoritesBtn = document.getElementById('viewFavoritesBtn');
+  const modalOverlay = document.getElementById('modalOverlay');
+  const closeModalBtn = document.getElementById('closeModalBtn');
+  const modalBody = document.getElementById('modalBody');
+  const copyBtn = document.getElementById('copyBtn');
+  const groupModalOverlay = document.getElementById('groupModalOverlay');
+  const closeGroupModalBtn = document.getElementById('closeGroupModalBtn');
+  const groupModalBody = document.getElementById('groupModalBody');
+  const modeModalOverlay = document.getElementById('modeModalOverlay');
+  const modeModalSub = document.getElementById('modeModalSub');
+  const modeSequential = document.getElementById('modeSequential');
+  const modeShuffle = document.getElementById('modeShuffle');
+  const modeCancel = document.getElementById('modeCancel');
+
+  function getCurrentWords() {
+    return WORD_GROUPS[currentGroupIndex].words;
+  }
+
+  function pickBestVoice() {
+    if (!('speechSynthesis' in window)) return;
+    const voices = window.speechSynthesis.getVoices();
+    if (!voices || voices.length === 0) return;
+
+    const preferredNames = [
+      'Google US English',
+      'Microsoft Zira',
+      'Microsoft Aria',
+      'Samantha',
+      'Alex',
+      'Google UK English Female'
+    ];
+
+    for (const name of preferredNames) {
+      const v = voices.find(v => v.name.includes(name));
+      if (v) { preferredVoice = v; return; }
+    }
+
+    const enUS = voices.find(v => v.lang === 'en-US');
+    if (enUS) { preferredVoice = enUS; return; }
+
+    const enAny = voices.find(v => v.lang && v.lang.startsWith('en'));
+    if (enAny) { preferredVoice = enAny; return; }
+
+    preferredVoice = voices[0];
+  }
+
+  if ('speechSynthesis' in window) {
+    pickBestVoice();
+    window.speechSynthesis.onvoiceschanged = pickBestVoice;
+  }
+
+  function speakWord(word) {
+    if (!soundEnabled) return;
+    if (!('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(word);
+      utter.lang = preferredVoice ? preferredVoice.lang : 'en-US';
+      if (preferredVoice) utter.voice = preferredVoice;
+      utter.rate = 0.85;
+      utter.pitch = 1;
+      utter.volume = 1;
+      window.speechSynthesis.speak(utter);
+    } catch (err) {
+      console.warn('语音播放失败:', err);
+    }
+  }
+
+  function updateSoundButton() {
+    if (soundEnabled) {
+      soundToggleBtn.classList.add('active');
+      soundText.textContent = '播放单词';
+      soundIcon.innerHTML = `
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+      `;
+    } else {
+      soundToggleBtn.classList.remove('active');
+      soundText.textContent = '静音';
+      soundIcon.innerHTML = `
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+        <line x1="23" y1="9" x2="17" y2="15"/>
+        <line x1="17" y1="9" x2="23" y2="15"/>
+      `;
+    }
+  }
+
+  soundToggleBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    soundEnabled = !soundEnabled;
+    updateSoundButton();
+    if (soundEnabled) {
+      if ('speechSynthesis' in window && !preferredVoice) {
+        pickBestVoice();
+      }
+      const words = getCurrentWords();
+      if (words[currentWordIndex]) {
+        speakWord(words[currentWordIndex].word);
+      }
+    } else {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    }
+  });
+
+  function buildShuffleQueue(length) {
+    const arr = Array.from({ length }, (_, i) => i);
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function initShuffleQueue() {
+    shuffleQueue = buildShuffleQueue(getCurrentWords().length);
+  }
+
+  function renderCard(index) {
+    const words = getCurrentWords();
+    const w = words[index];
+    if (!w) return;
+
+    frontWord.textContent = w.word;
+    frontPhonetic.textContent = w.phonetic;
+    backDefinition.textContent = w.definition;
+    backPos.textContent = w.pos;
+
+    isFlipped = false;
+    card.classList.remove('flipped');
+    updateFavoriteButton(w.word);
+
+    if (soundEnabled) {
+      speakWord(w.word);
+    }
+  }
+
+  function updateFavoriteButton(word) {
+    const isFav = favorites.has(word);
+    favoriteBtn.classList.toggle('favorited', isFav);
+  }
+
+  function flipCard() {
+    if (isAnimating || isModalOpen) return;
+    isFlipped = !isFlipped;
+    card.classList.toggle('flipped', isFlipped);
+  }
+
+  function toggleFavoriteCurrent() {
+    if (isAnimating || isModalOpen) return;
+    const words = getCurrentWords();
+    const currentWord = words[currentWordIndex].word;
+    if (favorites.has(currentWord)) {
+      favorites.delete(currentWord);
+    } else {
+      favorites.add(currentWord);
+    }
+    updateFavoriteButton(currentWord);
+  }
+
+  function switchToIndex(newIndex, direction = 'next') {
+    if (isAnimating || isModalOpen) return;
+    const words = getCurrentWords();
+    if (newIndex === currentWordIndex) return;
+    if (words.length <= 1) return;
+
+    isAnimating = true;
+
+    let outClass, inClass;
+    if (direction === 'prev') {
+      outClass = 'anim-out-right';
+      inClass = 'anim-in-left';
+    } else {
+      outClass = 'anim-out-left';
+      inClass = 'anim-in-right';
+    }
+
+    cardWrapper.classList.add(outClass);
+
+    cardWrapper.addEventListener('animationend', function onOutEnd() {
+      cardWrapper.removeEventListener('animationend', onOutEnd);
+      cardWrapper.classList.remove(outClass);
+
+      currentWordIndex = newIndex;
+      renderCard(currentWordIndex);
+
+      cardWrapper.classList.add(inClass);
+
+      cardWrapper.addEventListener('animationend', function onInEnd() {
+        cardWrapper.removeEventListener('animationend', onInEnd);
+        cardWrapper.classList.remove(inClass);
+        isAnimating = false;
+      }, { once: true });
+    }, { once: true });
+  }
+
+  function switchNext() {
+    if (isAnimating || isModalOpen) return;
+    const words = getCurrentWords();
+    if (words.length <= 1) return;
+
+    if (playMode === 'shuffle') {
+      const currentPos = shuffleQueue.indexOf(currentWordIndex);
+      let nextPos = currentPos + 1;
+      if (nextPos >= shuffleQueue.length) {
+        initShuffleQueue();
+        nextPos = 0;
+      }
+      const nextIndex = shuffleQueue[nextPos];
+      switchToIndex(nextIndex, 'next');
+    } else {
+      let newIndex = currentWordIndex + 1;
+      if (newIndex >= words.length) newIndex = 0;
+      switchToIndex(newIndex, 'next');
+    }
+  }
+
+  function switchPrev() {
+    if (isAnimating || isModalOpen) return;
+    const words = getCurrentWords();
+    if (words.length <= 1) return;
+
+    if (playMode === 'shuffle') {
+      const currentPos = shuffleQueue.indexOf(currentWordIndex);
+      let prevPos = currentPos - 1;
+      if (prevPos < 0) {
+        prevPos = shuffleQueue.length - 1;
+      }
+      const prevIndex = shuffleQueue[prevPos];
+      switchToIndex(prevIndex, 'prev');
+    } else {
+      let newIndex = currentWordIndex - 1;
+      if (newIndex < 0) newIndex = words.length - 1;
+      switchToIndex(newIndex, 'prev');
+    }
+  }
+
+  function handlePointerClick(e) {
+    if (isAnimating || isModalOpen) return;
+    if (e.target.closest('button')) return;
+    if (e.target.closest('.modal-overlay')) return;
+    if (e.target.closest('.group-modal-overlay')) return;
+    if (e.target.closest('.mode-modal-overlay')) return;
+    if (e.target.closest('.slide-toggle')) return;
+
+    if (clickTimer === null) {
+      clickTimer = setTimeout(() => {
+        switchNext();
+        clickTimer = null;
+      }, CLICK_DELAY);
+    } else {
+      clearTimeout(clickTimer);
+      clickTimer = null;
+      flipCard();
+    }
+  }
+
+  cardPerspective.addEventListener('click', handlePointerClick);
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('.card-perspective')) return;
+    if (e.target.closest('.modal-overlay')) return;
+    if (e.target.closest('.group-modal-overlay')) return;
+    if (e.target.closest('.mode-modal-overlay')) return;
+    if (e.target.closest('.slide-toggle')) return;
+    handlePointerClick(e);
+  });
+
+  favoriteBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleFavoriteCurrent();
+  });
+
+  cardPerspective.addEventListener('touchstart', (e) => {
+    if (isAnimating || isModalOpen) return;
+    const t = e.touches[0];
+    touchStartX = t.clientX;
+    touchStartY = t.clientY;
+    touchStartTime = Date.now();
+  }, { passive: true });
+
+  cardPerspective.addEventListener('touchend', (e) => {
+    if (isAnimating || isModalOpen) return;
+    if (touchStartTime === 0) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - touchStartX;
+    const dy = t.clientY - touchStartY;
+    const dt = Date.now() - touchStartTime;
+
+    if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+
+    if (Math.abs(dx) >= SWIPE_THRESHOLD && Math.abs(dx) > Math.abs(dy) * 1.2 && dt < 800) {
+      e.preventDefault();
+      if (clickTimer !== null) {
+        clearTimeout(clickTimer);
+        clickTimer = null;
+      }
+      if (dx < 0) switchNext(); else switchPrev();
+    }
+    touchStartX = 0;
+    touchStartY = 0;
+    touchStartTime = 0;
+  }, { passive: false });
+
+  let mouseDownX = 0;
+  let mouseDownY = 0;
+  let mouseDownTime = 0;
+  let isMouseDown = false;
+
+  cardPerspective.addEventListener('mousedown', (e) => {
+    if (isAnimating || isModalOpen) return;
+    if (e.target.closest('button')) return;
+    isMouseDown = true;
+    mouseDownX = e.clientX;
+    mouseDownY = e.clientY;
+    mouseDownTime = Date.now();
+  });
+
+  document.addEventListener('mouseup', (e) => {
+    if (!isMouseDown) return;
+    isMouseDown = false;
+    if (isAnimating || isModalOpen) return;
+
+    const dx = e.clientX - mouseDownX;
+    const dy = e.clientY - mouseDownY;
+    const dt = Date.now() - mouseDownTime;
+
+    if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+
+    if (Math.abs(dx) >= SWIPE_THRESHOLD && Math.abs(dx) > Math.abs(dy) * 1.2 && dt < 800) {
+      if (clickTimer !== null) {
+        clearTimeout(clickTimer);
+        clickTimer = null;
+      }
+      if (dx < 0) switchNext(); else switchPrev();
+    }
+  });
+
+  function getSlideMaxDistance() {
+    return slideToggle.clientWidth - slideHandle.offsetWidth - 8;
+  }
+
+  let slideStartX = 0;
+  let slideCurrentX = 0;
+  let slideDragging = false;
+  let slideStartTime = 0;
+  const SLIDE_TRIGGER_RATIO = 0.82;
+
+  function slideStart(clientX) {
+    if (isAnimating || isModalOpen) return;
+    slideDragging = true;
+    slideStartX = clientX;
+    slideCurrentX = 0;
+    slideStartTime = Date.now();
+    slideToggle.classList.add('dragging');
+    slideToggle.classList.remove('completed');
+  }
+
+  function slideMove(clientX) {
+    if (!slideDragging) return;
+    const maxDist = getSlideMaxDistance();
+    let dx = clientX - slideStartX;
+    if (dx < 0) dx = 0;
+    if (dx > maxDist) dx = maxDist;
+    slideCurrentX = dx;
+    slideHandle.style.transform = `translateX(${dx}px)`;
+    slideToggle.setAttribute('aria-valuenow', Math.round((dx / maxDist) * 100));
+  }
+
+  function slideEnd() {
+    if (!slideDragging) return;
+    slideDragging = false;
+    slideToggle.classList.remove('dragging');
+
+    const maxDist = getSlideMaxDistance();
+    const ratio = slideCurrentX / maxDist;
+
+    if (ratio >= SLIDE_TRIGGER_RATIO) {
+      slideToggle.classList.add('completed');
+      slideHandle.style.transform = '';
+      setTimeout(() => {
+        slideToggle.classList.remove('completed');
+        slideToggle.setAttribute('aria-valuenow', 0);
+        isModalOpen = true;
+        renderGroupModal();
+        groupModalOverlay.classList.add('active');
+      }, 180);
+    } else {
+      slideHandle.style.transform = '';
+      slideToggle.setAttribute('aria-valuenow', 0);
+    }
+    slideCurrentX = 0;
+  }
+
+  function slideCancel() {
+    if (!slideDragging) return;
+    slideDragging = false;
+    slideToggle.classList.remove('dragging');
+    slideHandle.style.transform = '';
+    slideToggle.setAttribute('aria-valuenow', 0);
+    slideCurrentX = 0;
+  }
+
+  slideToggle.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    slideStart(e.clientX);
+  });
+  document.addEventListener('mousemove', (e) => {
+    if (!slideDragging) return;
+    slideMove(e.clientX);
+  });
+  document.addEventListener('mouseup', (e) => {
+    if (!slideDragging) return;
+    slideEnd();
+  });
+
+  slideToggle.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) return;
+    e.preventDefault();
+    e.stopPropagation();
+    slideStart(e.touches[0].clientX);
+  }, { passive: false });
+  slideToggle.addEventListener('touchmove', (e) => {
+    if (!slideDragging) return;
+    e.preventDefault();
+    slideMove(e.touches[0].clientX);
+  }, { passive: false });
+  slideToggle.addEventListener('touchend', (e) => {
+    if (!slideDragging) return;
+    e.preventDefault();
+    slideEnd();
+  }, { passive: false });
+  slideToggle.addEventListener('touchcancel', (e) => {
+    slideCancel();
+  });
+
+  slideToggle.addEventListener('click', (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+  });
+
+  function renderFavoritesModal() {
+    if (favorites.size === 0) {
+      modalBody.innerHTML = '<div class="empty-message">还没有收藏任何单词哦～<br>点击卡片右上角 ♡ 收藏吧</div>';
+      copyBtn.disabled = true;
+      return;
+    }
+
+    copyBtn.disabled = false;
+    const list = document.createElement('ul');
+    list.className = 'favorite-list';
+
+    function findWord(wordStr) {
+      for (const g of WORD_GROUPS) {
+        const w = g.words.find(item => item.word === wordStr);
+        if (w) return w;
+      }
+      return null;
+    }
+
+    favorites.forEach(wordStr => {
+      const wordData = findWord(wordStr);
+      if (!wordData) return;
+
+      const li = document.createElement('li');
+      li.className = 'favorite-item';
+
+      const left = document.createElement('div');
+      left.innerHTML = `<span class="favorite-word">${wordData.word}</span>
+                        <span class="favorite-def">${wordData.definition}</span>`;
+
+      const removeBtn = document.createElement('button');
+      removeBtn.className = 'remove-favorite';
+      removeBtn.innerHTML = '♥';
+      removeBtn.title = '取消收藏';
+      removeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        favorites.delete(wordStr);
+        if (getCurrentWords()[currentWordIndex].word === wordStr) {
+          updateFavoriteButton(wordStr);
+        }
+        renderFavoritesModal();
+      });
+
+      li.appendChild(left);
+      li.appendChild(removeBtn);
+      list.appendChild(li);
+    });
+
+    modalBody.innerHTML = '';
+    modalBody.appendChild(list);
+  }
+
+  viewFavoritesBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    isModalOpen = true;
+    renderFavoritesModal();
+    modalOverlay.classList.add('active');
+  });
+
+  function closeFavoritesModal() {
+    isModalOpen = false;
+    modalOverlay.classList.remove('active');
+  }
+
+  closeModalBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    closeFavoritesModal();
+  });
+
+  modalOverlay.addEventListener('click', (e) => {
+    if (e.target === modalOverlay) closeFavoritesModal();
+  });
+
+  copyBtn.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+    if (favorites.size === 0) return;
+
+    function findWord(wordStr) {
+      for (const g of WORD_GROUPS) {
+        const w = g.words.find(item => item.word === wordStr);
+        if (w) return w;
+      }
+      return null;
+    }
+
+    const blocks = [];
+    let idx = 1;
+
+    favorites.forEach(wordStr => {
+      const w = findWord(wordStr);
+      if (w) {
+        blocks.push(
+          `${idx}. ${w.word}\n` +
+          `音标：${w.phonetic}\n` +
+          `释义：${w.definition}\n` +
+          `词性：${w.pos}`
+        );
+        idx++;
+      }
+    });
+
+    const text = blocks.join('\n\n');
+
+    try {
+      await navigator.clipboard.writeText(text);
+      showCopySuccess();
+    } catch (err) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showCopySuccess();
+      } catch (fallbackErr) {
+        console.error('复制失败:', fallbackErr);
+        alert('复制失败，请手动选择文本复制。');
+      }
+      document.body.removeChild(textarea);
+    }
+  });
+
+  function showCopySuccess() {
+    const originalText = copyBtn.innerHTML;
+    copyBtn.innerHTML = '✅ 已复制';
+    copyBtn.disabled = true;
+    setTimeout(() => {
+      copyBtn.innerHTML = originalText;
+      copyBtn.disabled = false;
+    }, 1200);
+  }
+
+  /* ========== 选择词组 ========== */
+  function renderGroupModal() {
+    const studySection = document.createElement('div');
+    studySection.className = 'study-section';
+
+    const jumpBtn = document.createElement('button');
+    jumpBtn.className = 'study-jump-btn';
+    jumpBtn.innerHTML = `
+      <svg viewBox="0 0 24 24">
+        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+        <polyline points="15 3 21 3 21 9"/>
+        <line x1="10" y1="14" x2="21" y2="3"/>
+      </svg>
+      进入学习界面
+    `;
+    jumpBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      window.open(STUDY_URL, '_blank');
+    });
+
+    studySection.appendChild(jumpBtn);
+
+    const groupSection = document.createElement('div');
+    groupSection.className = 'group-section';
+
+    const groupLabel = document.createElement('div');
+    groupLabel.className = 'group-section-label';
+    groupLabel.textContent = '词组选择';
+
+    const grid = document.createElement('ul');
+    grid.className = 'group-grid';
+
+    WORD_GROUPS.forEach((group, gi) => {
+      const li = document.createElement('li');
+      li.className = 'group-item' + (gi === currentGroupIndex ? ' current' : '');
+
+      const left = document.createElement('div');
+      left.className = 'group-left';
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'group-name';
+      nameEl.textContent = group.name;
+
+      const countEl = document.createElement('span');
+      countEl.className = 'group-count';
+      countEl.textContent = group.words.length + ' 词';
+
+      left.appendChild(nameEl);
+      left.appendChild(countEl);
+
+      const checkEl = document.createElement('span');
+      checkEl.className = 'group-check';
+      checkEl.textContent = gi === currentGroupIndex ? '✓' : '';
+
+      li.appendChild(left);
+      li.appendChild(checkEl);
+
+      li.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeGroupModal();
+        pendingGroupIndex = gi;
+        openModeModal(gi);
+      });
+
+      grid.appendChild(li);
+    });
+
+    groupSection.appendChild(groupLabel);
+    groupSection.appendChild(grid);
+
+    groupModalBody.innerHTML = '';
+    groupModalBody.appendChild(studySection);
+    groupModalBody.appendChild(groupSection);
+  }
+
+  function closeGroupModal() {
+    isModalOpen = false;
+    groupModalOverlay.classList.remove('active');
+  }
+
+  closeGroupModalBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    closeGroupModal();
+  });
+
+  groupModalOverlay.addEventListener('click', (e) => {
+    if (e.target === groupModalOverlay) closeGroupModal();
+  });
+
+  let pendingGroupIndex = 0;
+
+  function openModeModal(gi) {
+    pendingGroupIndex = gi;
+    const group = WORD_GROUPS[gi];
+    modeModalSub.textContent = `${group.name} · ${group.words.length} 个单词`;
+    isModalOpen = true;
+    modeModalOverlay.classList.add('active');
+  }
+
+  function closeModeModal() {
+    isModalOpen = false;
+    modeModalOverlay.classList.remove('active');
+  }
+
+  function applyGroupAndMode(gi, mode) {
+    closeModeModal();
+    if (isAnimating) return;
+
+    const groupChanged = gi !== currentGroupIndex;
+    const modeChanged = mode !== playMode;
+
+    if (!groupChanged && !modeChanged) return;
+
+    isAnimating = true;
+    cardWrapper.classList.add('anim-out-left');
+
+    cardWrapper.addEventListener('animationend', function onOutEnd() {
+      cardWrapper.removeEventListener('animationend', onOutEnd);
+      cardWrapper.classList.remove('anim-out-left');
+
+      currentGroupIndex = gi;
+      playMode = mode;
+
+      if (playMode === 'shuffle') {
+        initShuffleQueue();
+        currentWordIndex = shuffleQueue[0];
+      } else {
+        currentWordIndex = 0;
+      }
+
+      renderCard(currentWordIndex);
+
+      cardWrapper.classList.add('anim-in-right');
+      cardWrapper.addEventListener('animationend', function onInEnd() {
+        cardWrapper.removeEventListener('animationend', onInEnd);
+        cardWrapper.classList.remove('anim-in-right');
+        isAnimating = false;
+      }, { once: true });
+    }, { once: true });
+  }
+
+  modeSequential.addEventListener('click', (e) => {
+    e.stopPropagation();
+    applyGroupAndMode(pendingGroupIndex, 'sequential');
+  });
+
+  modeShuffle.addEventListener('click', (e) => {
+    e.stopPropagation();
+    applyGroupAndMode(pendingGroupIndex, 'shuffle');
+  });
+
+  modeCancel.addEventListener('click', (e) => {
+    e.stopPropagation();
+    closeModeModal();
+  });
+
+  modeModalOverlay.addEventListener('click', (e) => {
+    if (e.target === modeModalOverlay) closeModeModal();
+  });
+
+  updateSoundButton();
+  renderCard(0);
+</script>
+</body>
+</html>

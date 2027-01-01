@@ -620,6 +620,7 @@
     visibility: hidden;
     transition: opacity .3s ease, visibility .3s;
     padding: 2rem;
+    overflow: hidden;
   }
   .group-modal-overlay.active { opacity: 1; visibility: visible; }
 
@@ -639,12 +640,12 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    transform: scale(.94) translateY(12px);
-    transition: transform .28s cubic-bezier(.2,.8,.3,1), opacity .28s ease;
+    transform: translateX(-100%) scale(.97);
+    transition: transform .38s cubic-bezier(.22,.85,.3,1), opacity .3s ease;
     opacity: 0;
   }
   .group-modal-overlay.active .group-modal {
-    transform: scale(1) translateY(0);
+    transform: translateX(0) scale(1);
     opacity: 1;
   }
 
@@ -1048,10 +1049,6 @@
   /* 高屏手机（iPhone X 及之后）：卡片改竖向比例，避免中间大片空白 */
   @media (max-width: 560px) and (min-height: 740px) {
     :root { --card-h-budget: 62vh; }
-    .card-perspective {
-      aspect-ratio: 3 / 4;
-      max-width: min(var(--card-w), 100%, calc(var(--card-h-budget) * 3 / 4));
-    }
   }
 
   /* ============ 桌面 / 大屏（≥900px） ============ */
